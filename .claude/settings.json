@@ -1,0 +1,21 @@
+{
+  "includeGitInstructions": false,
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Agent",
+        "hooks": [
+          {"type": "command", "command": "cd \"$CLAUDE_PROJECT_DIR\" && python3 -m sim.claude_hook PreToolUse", "timeout": 20}
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "player",
+        "hooks": [
+          {"type": "command", "command": "cd \"$CLAUDE_PROJECT_DIR\" && python3 -m sim.claude_hook SubagentStop", "timeout": 20}
+        ]
+      }
+    ]
+  }
+}
