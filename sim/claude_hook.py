@@ -27,7 +27,7 @@ def launch(payload):
     if given.get("subagent_type") != AGENT:
         return None
     try:
-        words = str(given.get("prompt", "")).split()
+        words = str(given.get("prompt", "")).strip().split(" ", 1)  # a player name may hold spaces
         if len(words) != 2:
             raise RunStopped("The prompt for a player must be exactly: RUN CALL")
         run = Run(runs_folder() / words[0])

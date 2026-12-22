@@ -219,6 +219,13 @@ class ClaudeHooks(Base):
         self.assertEqual(self.launch("r 0001-catch-Alder")["permissionDecision"], "deny")
         self.assertEqual(self.launch("r 0000-message-Alder")["permissionDecision"], "allow")
 
+    def test_a_player_name_may_hold_a_space(self):
+        run = self.approved()
+        request = {**run.pending()[0], "call": "0000-message-Company A"}
+        with mock.patch.object(Run, "pending", lambda self: [request]):
+            answer = self.launch("r 0000-message-Company A")
+        self.assertEqual(answer["updatedInput"]["prompt"], claude_hook.sent_text(request))
+
     def test_the_reply_is_saved_for_the_right_call(self):
         run = self.approved()
         request = run.pending()[1]
