@@ -118,6 +118,7 @@ Rules that prevent common faults:
 
 - Use only `rng` for anything random. `--seed` decides it, and the seed is 1 unless you change it. Sort sets before you loop over them. Otherwise the same run can give a different result the next time.
 - Name the player in every request.
+- Do not ask players for their reasoning, thinking or private notes. Claude's safety classifier can cut off such a reply ([`reasoning_extraction`](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/reference/categories)), and the run then stops.
 - Read the preview in full. It prints what was hidden from each player under each request.
 
 Then run `new`, `fake` and `preview`, and read some requests with `show` before you call a model.

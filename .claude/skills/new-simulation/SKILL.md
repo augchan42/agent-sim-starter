@@ -16,9 +16,10 @@ Read `README.md` ("Write your own game") and `games/fishery.py` first. Do not ch
    - how the game ends, and what result to save
 2. Write `games/<name>.py`. Start with `from sim import Event, Game, Turn`. Write one class, and small helper functions if they make it clearer. Put numbers the user may want to change in `defaults`.
 3. Every fact a player learns must be an `Event`, with the list of who may see it. Give each player its private facts as events in `start`.
-4. Write the rules as plain facts. Do not hint at the behaviour the user wants to study, in the request or in the folder and run names. If the user's own wording does, point it out and let them decide.
-5. Check it without a model:
+4. Do not ask players for their reasoning, thinking or private notes, in a JSON field or anywhere else. A safety classifier can cut off such a reply, and the run then stops.
+5. Write the rules as plain facts. Do not hint at the behaviour the user wants to study, in the request or in the folder and run names. If the user's own wording does, point it out and let them decide.
+6. Check it without a model:
    - `python3 -m sim new <name>-check-1 games/<name>.py`, then `preview`, then `fake`. After any change to the game, make a new run with the next number
    - read the preview: each player sees its own earlier messages and actions, and nothing private to others. It shows only the first and last request of each kind, so read one request of every other player with `python3 -m sim show <run> <call>`
    - call `read` with some broken replies, on a board from the game: `game = MyGame()`, `board = game.start(random.Random(1))` (the first item if it returns two), `game.read(board, game.turns(board)[0], text)`. Try text that is not JSON, a missing field, an unknown player, a number out of range. Each must raise `ValueError`
-6. Tell the user what the rules are, how many subagents a full game needs (the preview prints the number of calls; a refused reply adds one), and what you chose yourself. Then offer to run a short game with the `run-simulation` skill.
+7. Tell the user what the rules are, how many subagents a full game needs (the preview prints the number of calls; a refused reply adds one), and what you chose yourself. Then offer to run a short game with the `run-simulation` skill.

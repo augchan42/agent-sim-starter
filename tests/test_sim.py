@@ -242,6 +242,23 @@ class ClaudeHooks(Base):
             shutil.rmtree(run.folder)
 
 
+    def test_a_reply_cut_off_by_a_safety_classifier_stops_the_run(self):
+        run = self.approved()
+        request = run.pending()[0]
+        rows = [{"type": "user", "message": {"content": claude_hook.sent_text(request)}},
+                {"type": "assistant", "message": {"model": "claude-x", "stop_reason": "refusal",
+                                                  "stop_details": {"category": "reasoning_extraction"},
+                                                  "content": [{"type": "text", "text": "{\"to\": \"Bir"}]}},
+                {"type": "user", "isMeta": True, "message": {"content": "Your response was stopped."}},
+                {"type": "assistant", "message": {"model": "claude-x", "content": []}}]
+        path = self.tmp / "agent.jsonl"
+        path.write_text("\n".join(map(json.dumps, rows)))
+        claude_hook.stopped({"agent_type": "player", "agent_transcript_path": str(path),
+                             "last_assistant_message": '{"to": "Birch", "message": "Hi."}'})
+        self.assertEqual(run.replies(request["call"])[0]["refusal"]["text"], '{"to": "Bir')
+        with self.assertRaisesRegex(RunStopped, "safety classifier.*reasoning_extraction"):
+            run.pending()
+
     def answer_all(self, run, *added):
         for request, text in zip(run.pending(), added):
             to = "Alder" if request["player"] != "Alder" else "Birch"

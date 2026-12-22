@@ -87,6 +87,17 @@ def read_transcript(rows):
     return given, extra, models, tools
 
 
+def refusal(rows):
+    """If a safety classifier cut off the player's reply: the category, and the text up to that point."""
+    cut = [r["message"] for r in rows if r.get("type") == "assistant"
+           and (r.get("message") or {}).get("stop_reason") == "refusal"]
+    if not cut:
+        return None
+    text = "".join(c.get("text", "") for m in cut for c in m.get("content") or [] if isinstance(c, dict))
+    category = next((d["category"] for d in (m.get("stop_details") or {} for m in cut) if d.get("category")), None)
+    return {"category": category or "no category given", "text": text}
+
+
 def find_request(text):
     for settings in sorted(runs_folder().glob("*/settings.json")):
         try:
@@ -111,8 +122,12 @@ def stopped(payload):
     turn = Turn(request["player"], request["kind"])
     leaks = check_request(added or "", [], [Event(t) for t in request["not_shown"]],
                           run.game.forbidden(run.state["board"], turn))
-    problem = None
-    if leaks:
+    problem, cut = None, refusal(rows)
+    if cut:
+        problem = f"a safety classifier stopped the player's reply ({cut['category']})"
+        if cut["category"] == "reasoning_extraction":
+            problem += ". Do not ask players for their reasoning or private notes"
+    elif leaks:
         problem = "the text Claude Code added: " + "; ".join(leaks)
     elif extra:
         problem = "the player was also given " + ", ".join(extra)
@@ -124,7 +139,7 @@ def stopped(payload):
         problem = f"the reply came from {len(models)} models"
     run.add_reply(request["call"], payload.get("last_assistant_message") or "", "/".join(sorted(map(str, models))),
                   stop=problem, backend="claude-code", agent_id=payload.get("agent_id"),
-                  added=added, settings=request_settings(rows))
+                  added=added, refusal=cut, settings=request_settings(rows))
 
 
 def main():
