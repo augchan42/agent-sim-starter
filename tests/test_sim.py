@@ -239,6 +239,11 @@ class ClaudeHooks(Base):
         self.assertNotIn("model", answer["updatedInput"])
         self.assertNotIn("treated", json.dumps(answer))
 
+    def test_players_always_run_in_the_foreground(self):
+        call = self.approved().pending()[0]["call"]
+        for asked in ({}, {"run_in_background": True}, {"run_in_background": False}):
+            self.assertIs(self.launch(f"r {call}", **asked)["updatedInput"]["run_in_background"], False, asked)
+
     def test_other_launches(self):
         run = self.run_with()
         self.assertIsNone(self.launch("anything", kind="Explore"))

@@ -37,9 +37,11 @@ def launch(payload):
             raise RunStopped(f"{words[1]} is not waiting for a reply. Run `python3 -m sim next {words[0]}`.")
     except RunStopped as problem:
         return {"permissionDecision": "deny", "permissionDecisionReason": str(problem)}
-    new = {k: v for k, v in given.items() if k in ("subagent_type", "run_in_background")}
+    # In the foreground, all replies come back together. A session that waits for background players can miss the
+    # notice that one has finished, and then it ends before the run is over.
     return {"permissionDecision": "allow",
-            "updatedInput": {**new, "description": "One player turn", "prompt": sent_text(request)}}
+            "updatedInput": {"subagent_type": AGENT, "run_in_background": False, "description": "One player turn",
+                             "prompt": sent_text(request)}}
 
 
 def read_rows(path):

@@ -68,6 +68,8 @@ claude -p "/run-simulation Continue the run my-run, which is already created and
   --model claude-opus-5-6 --allowedTools "Bash(python3 -m sim next:*)" "Agent" < /dev/null
 ```
 
+If the session ends before the game is over, run the same command again. It goes on from the saved replies.
+
 Do not change `sim/` or the game file while a game runs. The run stops if they change.
 
 ## Play with a model server
