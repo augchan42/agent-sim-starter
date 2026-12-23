@@ -59,7 +59,16 @@ Claude shows you the requests and waits for your approval. It then launches one 
 
 The players use the model of your session. They have no tools and do not receive `CLAUDE.md`, memory or the git status. Claude Code does add some text of its own: see [the full text](docs/text-added-by-claude-code.md). It includes the path of this folder, so do not name the folder after what you are testing.
 
-A game needs one subagent for each player on each turn. Seven players with three turns a round for 20 rounds is 420 subagents. Start with a short game to see how much of your usage limit it takes.
+A game needs one subagent for each player on each turn. Seven players with three turns a round for 20 rounds is up to 420 subagents. One such game with Claude Opus 5.6 used 381 subagents, took 26 minutes and cost about $54 at API list price. Start with a short game to see how much of your usage limit it takes.
+
+To run an approved game without an open session:
+
+```bash
+claude -p "/run-simulation Continue the run my-run, which is already created and approved. Start at step 4 and go on until next prints OVER or STOPPED." \
+  --model claude-opus-5-6 --allowedTools "Bash(python3 -m sim next:*)" "Agent" < /dev/null
+```
+
+Do not change `sim/` or the game file while a game runs. The run stops if they change.
 
 ## Play with a model server
 
@@ -119,6 +128,11 @@ Rules that prevent common faults:
 - Use only `rng` for anything random. `--seed` decides it, and the seed is 1 unless you change it. Sort sets before you loop over them. Otherwise the same run can give a different result the next time.
 - Name the player in every request.
 - Do not ask players for their reasoning, thinking or private notes. Claude's safety classifier can cut off such a reply ([`reasoning_extraction`](https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/reference/categories)), and the run then stops.
+- Show every fact a player needs. If the board is complex, use a table with one row for each place. Before a long game, write a small game file that asks readers questions about some boards and checks the answers in code. In one of our games, readers got 28 of 56 answers right with the first layout, because it did not show where other players' armies were. They got 56 of 56 with the second.
+- When all players write at the same time, two of them can each accept the other's plan. If that matters, let them write in turns, or allow another pass.
+- If players know which round is the last, they may act differently in it.
+- Decide before the first game how you will measure what you want to study. If it can be a field in the reply, such as a number or a choice from a list, ask for it there. Otherwise somebody must read every message afterwards.
+- `fake` does not start Claude Code or its hooks. Play one short game with real players before a long one.
 - Read the preview in full. It prints what was hidden from each player under each request.
 
 Then run `new`, `fake` and `preview`, and read some requests with `show` before you call a model.
@@ -135,7 +149,13 @@ runs/my-run/
   result.json
 ```
 
-`runs/` is not committed. Read it before you share it.
+Check that the record is complete. This plays the game again from the saved replies and compares every board and event:
+
+```bash
+python3 -m sim check my-run
+```
+
+`runs/` is not committed. Read it before you share it. Claude Code also keeps its own transcripts under `~/.claude/projects/`. The transcript of the session that started the players can contain your email address, so do not share that one.
 
 A run accepts replies from one model only. If you change the game or the tool, create a new run.
 

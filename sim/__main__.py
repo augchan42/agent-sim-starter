@@ -46,6 +46,7 @@ def main(argv=None):
     add("fake", "Play the whole run with fake replies. No model is called.")
     add("next", "Move the run on and list the calls that still need a reply.")
     add("status", "Show where the run is.")
+    add("check", "Check that the record is complete: play the game again from the saved replies and compare.")
     add("show", "Print one saved request and its replies. A wrong name prints the list.").add_argument("call")
     play = add("play", "Play the run with a model server that speaks the OpenAI chat format.")
     again = add("replay", "Give one saved request to a model several times.")
@@ -81,6 +82,11 @@ def main(argv=None):
                 print(f"LAUNCH: {args.run} {request['call']}" + (f"   (attempt {tries + 1})" if tries else ""))
         elif args.command == "status":
             report(run)
+        elif args.command == "check":
+            facts, problems = run.check_record()
+            print("\n".join(f"{name}: {value}" for name, value in facts.items()))
+            print("\n".join(f"PROBLEM: {p}" for p in problems) or "The record is complete.")
+            return 1 if problems else 0
         elif args.command == "show":
             if not run.request_path(args.call).is_file():
                 calls = [p.name[:-len(".request.json")] for p in sorted((run.folder / "calls").glob("*.request.json"))]

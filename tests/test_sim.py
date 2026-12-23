@@ -72,6 +72,36 @@ class Playing(Base):
         with self.assertRaises(RunStopped):
             Run(run.folder).pending()
 
+    def test_a_complete_record_passes_its_check(self):
+        run = self.run_with(rounds=2)
+        run.pending()
+        self.assertEqual(run.check_record()[1], [])  # the first step still waits for replies
+        run.play_fake()
+        facts, problems = run.check_record()
+        self.assertEqual((facts["requests"], facts["accepted"], problems), (12, 12, []))
+
+    def test_the_order_of_the_players_does_not_matter_to_the_check(self):
+        run = self.run_with(('("Alder", "Birch", "Cedar")', '("Cedar", "Alder", "Birch")'), rounds=2)
+        run.play_fake()
+        self.assertEqual(run.check_record()[1], [])
+
+    def test_a_damaged_record_fails_its_check(self):
+        for name, damage, message in (
+                ("reply", lambda f: (f / "calls/0001-catch-Birch.reply-1.json").unlink(), "no accepted reply"),
+                ("request", lambda f: (f / "calls/0001-catch-Birch.request.json").unlink(), "no request"),
+                ("board", lambda f: (f / "boards/0002.json").unlink(), "no saved board"),
+                ("result", lambda f: (f / "result.json").unlink(), "no result.json"),
+                ("changed", lambda f: self.change(f / "calls/0001-catch-Birch.reply-1.json"), "do not lead to")):
+            with self.subTest(name):
+                run = self.run_with(name=name, rounds=2)
+                run.play_fake()
+                damage(run.folder)
+                self.assertIn(message, " ".join(Run(run.folder).check_record()[1]))
+
+    def change(self, path):
+        reply = read_json(path)
+        path.write_text(json.dumps({**reply, "text": '{"catch": 0}' if '0}' not in reply["text"] else '{"catch": 1}'}))
+
     def test_two_models_in_one_run_stop_it(self):
         run = self.run_with()
         for number, request in enumerate(run.pending()):

@@ -218,8 +218,9 @@ class Run:
         self.save()
         raise RunStopped(reason)
 
-    def rng(self, *parts):
-        return random.Random("-".join(map(str, (self.settings["seed"], self.state["step"], *parts))))
+    def rng(self, *parts, step=None):
+        step = self.state["step"] if step is None else step
+        return random.Random("-".join(map(str, (self.settings["seed"], step, *parts))))
 
     def events(self):
         return [Event(e["text"], tuple(e["visible_to"])) for e in self.state["events"]]
@@ -414,3 +415,49 @@ class Run:
                 turn = Turn(request["player"], request["kind"])
                 text = self.game.fake_reply(self.state["board"], turn, self.rng(turn.player))
                 self.add_reply(request["call"], text, "fake")
+
+    # ---------------------------------------------------- the record
+
+    def check_record(self):
+        """Play the game again from the saved replies and compare. Return (facts, problems). Nothing is changed."""
+        calls, problems, models = self.folder / "calls", [], {}
+        requests = {p.name[:-len(".request.json")] for p in calls.glob("*.request.json")}
+        replies = [read_json(p) for p in sorted(calls.glob("*.reply-*.json"))]
+        for reply in replies:
+            models[reply["model"]] = models.get(reply["model"], 0) + 1
+        facts = {"steps": self.state["step"], "over": self.state["over"], "stopped": self.state["stopped"],
+                 "requests": len(requests), "accepted": sum(r["error"] is None for r in replies),
+                 "refused": sum(r["error"] is not None for r in replies), "models": models}
+        board = self.game.start(random.Random(f"{self.settings['seed']}-start"))
+        board, events = board if isinstance(board, tuple) else (board, [])
+        for step in range(self.state["step"] + bool(self.state["staged"])):
+            saved = self.folder / "boards" / f"{step:04d}.json"
+            if not saved.is_file():
+                problems.append(f"step {step}: no saved board")
+            elif read_json(saved) != board:
+                problems.append(f"step {step}: the replies before it do not lead to the saved board")
+                break
+            values, made = {}, []
+            owed = {f"{step:04d}-{t.kind}-{t.player}": t for t in self.game.turns(board)}
+            for call in sorted(owed, key=lambda c: f"{c}.request.json"):  # the order used by current()
+                turn = owed[call]
+                if call not in requests:
+                    problems.append(f"{call}: no request")
+                reply = self.accepted(call)
+                if reply:
+                    values[turn.player] = value = self.game.read(board, turn, reply["text"])
+                    made += self.game.record(board, turn, value)
+                elif step < self.state["step"]:
+                    problems.append(f"{call}: no accepted reply")
+            if step == self.state["step"] or any("no accepted reply" in p for p in problems):
+                break
+            board, more = self.game.resolve(board, values, self.rng("resolve", step=step))
+            events = [*events, *made, *more]
+        if not problems and (board != self.state["board"] or [asdict(e) for e in events] != [
+                {**e, "visible_to": tuple(e["visible_to"])} for e in self.state["events"]]):
+            problems.append("the replies do not lead to the saved board and events")
+        if self.state["over"] and not (self.folder / "result.json").is_file():
+            problems.append("no result.json")
+        if problems and code_sha(self.settings["game"], self.game) != self.settings["code_sha256"]:
+            problems.append("the game or the tool changed after this run, which can also cause a difference")
+        return facts, problems

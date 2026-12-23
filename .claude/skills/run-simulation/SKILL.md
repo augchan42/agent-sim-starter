@@ -15,6 +15,7 @@ You launch the players. You never write, change or guess a player's reply. The h
 5. For every `LAUNCH: <run> <call>` line, start one Agent with `subagent_type: player` and the prompt `<run> <call>`, with nothing added. Start all of them in the same message. Do not set a model. Do not send a player a second message.
 6. When all of them have finished, go back to step 4. A call listed again needs a new Agent, because its last reply broke the rules.
 7. Stop when `next` prints `OVER` or `STOPPED`, and tell the user what it printed.
+8. After `OVER`, run `python3 -m sim check <run>` and tell the user whether the record is complete. If you may not run it, ask the user to.
 
 If `next` prints `STOPPED`, do not edit files in `runs/` to get past it. Explain the reason to the user.
 
